@@ -52,7 +52,25 @@ impl AuthenticationReplyBuilder {
     ) -> Result<KerberosReply, KrbError> {
         // Build and encrypt the reply.
         let session_key = SessionKey::new();
-        let kdc_session_key: KdcEncryptionKey = session_key.clone().try_into()?;
+
+        let ticket_enc_part = crate::proto::reply::tgt::build_tgt(
+            primary_key,
+            session_key.clone(),
+            self.flags,
+            self.client.clone(),
+            self.time_bounds.auth_time(),
+            self.time_bounds.start_time(),
+            self.time_bounds.end_time(),
+            self.time_bounds.renew_until(),
+        )?;
+
+        let ticket = EncTicket {
+            tkt_vno: 5,
+            service: self.server,
+            enc_part: ticket_enc_part,
+        };
+
+        let kdc_session_key: KdcEncryptionKey = session_key.try_into()?;
 
         // let (cname, crealm) = (&self.client).try_into()?;
         let (server_name, server_realm) = (&self.server).try_into()?;
@@ -98,22 +116,6 @@ impl AuthenticationReplyBuilder {
 
         let (etype_info2, enc_part) = user_key.encrypt_as_rep_part(enc_kdc_rep_part)?;
 
-        let ticket_enc_part = crate::proto::reply::tgt::build_tgt(
-            primary_key,
-            session_key,
-            self.flags,
-            self.client.clone(),
-            self.time_bounds.auth_time(),
-            self.time_bounds.start_time(),
-            self.time_bounds.end_time(),
-            self.time_bounds.renew_until(),
-        )?;
-
-        let ticket = EncTicket {
-            tkt_vno: 5,
-            service: self.server,
-            enc_part: ticket_enc_part,
-        };
 
         let name = self.client;
 
