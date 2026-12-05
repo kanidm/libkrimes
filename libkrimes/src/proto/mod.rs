@@ -455,7 +455,6 @@ impl SessionKey {
 pub(crate) trait KdcEncryptionProvider {
     fn encrypt_tgt(
         &self,
-        service: Name,
         ticket_inner: EncTicketPart,
     ) -> Result<EncryptedData, KrbError>;
 
