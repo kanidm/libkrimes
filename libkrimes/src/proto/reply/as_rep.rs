@@ -1,6 +1,5 @@
 use crate::asn1::enc_kdc_rep_part::EncKdcRepPart;
 use crate::asn1::{OctetString, last_req::LastReqItem, transited_encoding::TransitedEncoding};
-use crate::constants::PBKDF2_SHA1_ITER;
 use crate::proto::reply::KerberosReply;
 use crate::proto::{
     AuthenticationTimeBound, DerivedKey, EncTicket, EncTicketPart, EncryptedData, KdcEncryptionKey,
@@ -19,8 +18,6 @@ pub struct AuthenticationReply {
 }
 
 pub struct AuthenticationReplyBuilder {
-    pub(crate) aes256_cts_hmac_sha1_96_iter_count: u32,
-    pub(crate) salt: Option<String>,
     pub(crate) client: Name,
     pub(crate) server: Name,
     pub(crate) nonce: i32,
@@ -35,31 +32,18 @@ impl AuthenticationReplyBuilder {
         time_bounds: AuthenticationTimeBound,
         nonce: i32,
     ) -> Self {
-        let aes256_cts_hmac_sha1_96_iter_count: u32 = PBKDF2_SHA1_ITER;
         let mut flags = TicketFlags::none();
         if time_bounds.renew_until().is_some() {
             flags |= TicketFlags::Renewable;
         }
 
         Self {
-            aes256_cts_hmac_sha1_96_iter_count,
-            salt: None,
             client,
             server,
             nonce,
             time_bounds,
             flags,
         }
-    }
-
-    pub fn set_salt(mut self, salt: Option<String>) -> Self {
-        self.salt = salt;
-        self
-    }
-
-    pub fn set_aes256_cts_hmac_sha1_96_iter_count(mut self, iter_count: u32) -> Self {
-        self.aes256_cts_hmac_sha1_96_iter_count = iter_count;
-        self
     }
 
     pub fn build(
