@@ -1,7 +1,7 @@
 mod as_rep;
 mod error_rep;
 mod tgs_rep;
-// mod tgt;
+mod tgt;
 
 use super::{
     AuthenticationTimeBound, DerivedKey, EncTicket, EncryptedData, EtypeInfo2, Name, PreauthData,

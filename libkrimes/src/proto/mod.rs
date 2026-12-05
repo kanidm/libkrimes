@@ -453,10 +453,7 @@ impl SessionKey {
 }
 
 pub(crate) trait KdcEncryptionProvider {
-    fn encrypt_tgt(
-        &self,
-        ticket_inner: EncTicketPart,
-    ) -> Result<EncryptedData, KrbError>;
+    fn encrypt_tgt(&self, ticket_inner: EncTicketPart) -> Result<EncryptedData, KrbError>;
 
     fn decrypt_tgt(&self, enc_data: &EncryptedData) -> Result<EncTicketPart, KrbError>;
 }
@@ -493,10 +490,7 @@ impl TryFrom<&[u8]> for KdcPrimaryKey {
 }
 
 impl KdcEncryptionProvider for KdcPrimaryKey {
-    fn encrypt_tgt(
-        &self,
-        ticket_inner: EncTicketPart,
-    ) -> Result<EncryptedData, KrbError> {
+    fn encrypt_tgt(&self, ticket_inner: EncTicketPart) -> Result<EncryptedData, KrbError> {
         let data = TaggedEncTicketPart(ticket_inner)
             .to_der()
             .map_err(|_| KrbError::DerEncodeEncTicketPart)?;
