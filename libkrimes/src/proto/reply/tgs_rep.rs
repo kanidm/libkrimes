@@ -304,7 +304,13 @@ impl KerberosReplyTicketRenewBuilder {
 
         trace!(?ticket_inner);
 
-        let ticket = primary_key.encrypt_tgt(self.service_name, ticket_inner)?;
+        let ticket_enc_part = primary_key.encrypt_tgt(ticket_inner)?;
+
+        let ticket = EncTicket {
+            tkt_vno: 5,
+            service: self.service_name,
+            enc_part: ticket_enc_part,
+        };
 
         let client_name = self.ticket.client_name;
 

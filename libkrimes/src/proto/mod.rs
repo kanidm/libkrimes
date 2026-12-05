@@ -457,7 +457,7 @@ pub(crate) trait KdcEncryptionProvider {
         &self,
         service: Name,
         ticket_inner: EncTicketPart,
-    ) -> Result<EncTicket, KrbError>;
+    ) -> Result<EncryptedData, KrbError>;
 
     fn decrypt_tgt(&self, enc_data: &EncryptedData) -> Result<EncTicketPart, KrbError>;
 }
@@ -496,16 +496,15 @@ impl TryFrom<&[u8]> for KdcPrimaryKey {
 impl KdcEncryptionProvider for KdcPrimaryKey {
     fn encrypt_tgt(
         &self,
-        service: Name,
         ticket_inner: EncTicketPart,
-    ) -> Result<EncTicket, KrbError> {
+    ) -> Result<EncryptedData, KrbError> {
         let data = TaggedEncTicketPart(ticket_inner)
             .to_der()
             .map_err(|_| KrbError::DerEncodeEncTicketPart)?;
 
         let key_usage = 2;
 
-        let ticket_enc_part = match self {
+        match self {
             KdcPrimaryKey::Aes256 { k, kvno } => {
                 let data = encrypt_aes256_cts_hmac_sha1_96(k, &data, key_usage)?;
                 Ok(EncryptedData::Aes256CtsHmacSha196 {
@@ -513,13 +512,7 @@ impl KdcEncryptionProvider for KdcPrimaryKey {
                     data,
                 })
             }
-        }?;
-
-        Ok(EncTicket {
-            tkt_vno: 5,
-            service,
-            enc_part: ticket_enc_part,
-        })
+        }
     }
 
     fn decrypt_tgt(&self, enc_data: &EncryptedData) -> Result<EncTicketPart, KrbError> {
