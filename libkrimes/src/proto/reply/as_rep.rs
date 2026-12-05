@@ -119,7 +119,7 @@ impl AuthenticationReplyBuilder {
             authorization_data: None,
         };
 
-        let ticket_enc_part = primary_key.encrypt_tgt(self.server, ticket_inner)?;
+        let ticket_enc_part = primary_key.encrypt_tgt(ticket_inner)?;
 
         let ticket = EncTicket {
             tkt_vno: 5,
