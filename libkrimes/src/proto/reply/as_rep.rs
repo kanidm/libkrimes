@@ -1,10 +1,9 @@
 use crate::asn1::enc_kdc_rep_part::EncKdcRepPart;
-use crate::asn1::{OctetString, last_req::LastReqItem, transited_encoding::TransitedEncoding};
+use crate::asn1::last_req::LastReqItem;
 use crate::proto::reply::KerberosReply;
 use crate::proto::{
-    AuthenticationTimeBound, DerivedKey, EncTicket, EncTicketPart, EncryptedData, KdcEncryptionKey,
-    KdcEncryptionProvider, KdcPrimaryKey, KerberosTime, KrbError, LastRequestItem, Name,
-    PreauthData, SessionKey, TicketFlags,
+    AuthenticationTimeBound, DerivedKey, EncTicket, EncryptedData, KdcEncryptionKey, KdcPrimaryKey,
+    KerberosTime, KrbError, LastRequestItem, Name, PreauthData, SessionKey, TicketFlags,
 };
 use std::time::SystemTime;
 use tracing::trace;
@@ -53,9 +52,9 @@ impl AuthenticationReplyBuilder {
     ) -> Result<KerberosReply, KrbError> {
         // Build and encrypt the reply.
         let session_key = SessionKey::new();
-        let session_key: KdcEncryptionKey = session_key.try_into()?;
+        let kdc_session_key: KdcEncryptionKey = session_key.clone().try_into()?;
 
-        let (cname, crealm) = (&self.client).try_into()?;
+        // let (cname, crealm) = (&self.client).try_into()?;
         let (server_name, server_realm) = (&self.server).try_into()?;
 
         let auth_time = KerberosTime::from_system_time(self.time_bounds.auth_time())
@@ -80,7 +79,7 @@ impl AuthenticationReplyBuilder {
             .collect::<Result<Vec<LastReqItem>, KrbError>>()?;
 
         let enc_kdc_rep_part = EncKdcRepPart {
-            key: session_key.clone(),
+            key: kdc_session_key,
             last_req,
             nonce: self.nonce,
             key_expiration: None,
@@ -99,27 +98,16 @@ impl AuthenticationReplyBuilder {
 
         let (etype_info2, enc_part) = user_key.encrypt_as_rep_part(enc_kdc_rep_part)?;
 
-        let transited = TransitedEncoding {
-            tr_type: 1,
-            // Since no transit has occured, we record an empty str.
-            contents: OctetString::new(*b"").map_err(|_| KrbError::DerEncodeOctetString)?,
-        };
-
-        let ticket_inner = EncTicketPart {
-            flags: self.flags,
-            key: session_key,
-            crealm,
-            cname,
-            transited,
-            auth_time,
-            start_time,
-            end_time,
-            renew_till,
-            client_addresses: None,
-            authorization_data: None,
-        };
-
-        let ticket_enc_part = primary_key.encrypt_tgt(ticket_inner)?;
+        let ticket_enc_part = crate::proto::reply::tgt::build_tgt(
+            primary_key,
+            session_key,
+            self.flags,
+            self.client.clone(),
+            self.time_bounds.auth_time(),
+            self.time_bounds.start_time(),
+            self.time_bounds.end_time(),
+            self.time_bounds.renew_until(),
+        )?;
 
         let ticket = EncTicket {
             tkt_vno: 5,
