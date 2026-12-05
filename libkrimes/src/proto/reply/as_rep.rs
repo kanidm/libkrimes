@@ -66,7 +66,7 @@ impl AuthenticationReplyBuilder {
 
         let ticket = EncTicket {
             tkt_vno: 5,
-            service: self.server,
+            service: self.server.clone(),
             enc_part: ticket_enc_part,
         };
 
@@ -115,7 +115,6 @@ impl AuthenticationReplyBuilder {
         trace!(?enc_kdc_rep_part);
 
         let (etype_info2, enc_part) = user_key.encrypt_as_rep_part(enc_kdc_rep_part)?;
-
 
         let name = self.client;
 
