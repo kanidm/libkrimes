@@ -53,7 +53,6 @@ impl AuthenticationReplyBuilder {
     ) -> Result<KerberosReply, KrbError> {
         // Build and encrypt the reply.
 
-
         // TODO NEXT - session key etype based on deried key / req etype?
 
         let session_key = SessionKey::new();
