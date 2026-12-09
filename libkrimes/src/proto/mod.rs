@@ -926,6 +926,8 @@ impl EncryptedData {
         KdcReplyPart::try_from(kdc_enc_part)
     }
 
+    // TODO: We need to return the etype (key algo) used here because that helps indicate the supported
+    // etypes we can use. Alternately we can ignore this in favour of the etypes on the as_req
     pub fn decrypt_pa_enc_timestamp(&self, base_key: &DerivedKey) -> Result<SystemTime, KrbError> {
         // https://www.rfc-editor.org/rfc/rfc4120#section-5.2.7.2
         let data = self.decrypt_data(base_key, 1)?;

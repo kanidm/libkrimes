@@ -25,6 +25,7 @@ pub struct AuthenticationReplyBuilder {
 }
 
 impl AuthenticationReplyBuilder {
+    // TODO: Should this take auth_req as a whole?
     pub fn new(
         client: Name,
         server: Name,
@@ -51,6 +52,10 @@ impl AuthenticationReplyBuilder {
         primary_key: &KdcPrimaryKey,
     ) -> Result<KerberosReply, KrbError> {
         // Build and encrypt the reply.
+
+
+        // TODO NEXT - session key etype based on deried key / req etype?
+
         let session_key = SessionKey::new();
 
         let ticket_enc_part = crate::proto::reply::tgt::build_tgt(
