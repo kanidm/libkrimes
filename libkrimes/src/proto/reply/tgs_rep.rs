@@ -8,8 +8,8 @@ use crate::proto::reply::{EncKdcRepPart, KerberosReply, TransitedEncoding};
 use crate::proto::request::TicketGrantRequest;
 use crate::proto::time::{TicketGrantTimeBound, TicketRenewTimeBound};
 use crate::proto::{
-    DerivedKey, EncTicket, EncryptedData, KdcEncryptionProvider, KdcPrimaryKey, KerberosTime,
-    KrbError, Name, SessionKey, Ticket, TicketFlags,
+    DerivedKey, EncTicket, EncryptedData, KdcPrimaryKey, KerberosTime, KrbError, Name, SessionKey,
+    Ticket, TicketFlags,
 };
 use crypto_glue::der::{Encode, asn1::OctetString};
 use tracing::trace;
@@ -226,7 +226,25 @@ impl KerberosReplyTicketRenewBuilder {
     }
 
     pub fn build(self, primary_key: &KdcPrimaryKey) -> Result<KerberosReply, KrbError> {
-        let (cname, crealm) = (&self.ticket.client_name).try_into()?;
+        let ticket_enc_part = crate::proto::reply::tgt::build_tgt(
+            primary_key,
+            self.ticket.session_key.clone(),
+            self.ticket.flags,
+            self.ticket.client_name.clone(),
+            self.ticket.auth_time,
+            self.time_bounds.start_time(),
+            self.time_bounds.end_time(),
+            Some(self.time_bounds.renew_until()),
+        )?;
+
+        let ticket = EncTicket {
+            tkt_vno: 5,
+            service: self.service_name.clone(),
+            enc_part: ticket_enc_part,
+        };
+
+        let session_key: KdcEncryptionKey = self.ticket.session_key.clone().try_into()?;
+
         let (server_name, server_realm) = (&self.service_name).try_into()?;
 
         let auth_time = KerberosTime::from_system_time(self.ticket.auth_time)
@@ -241,8 +259,6 @@ impl KerberosReplyTicketRenewBuilder {
             KerberosTime::from_system_time(self.time_bounds.renew_until())
                 .map_err(|_| KrbError::DerEncodeKerberosTime)?,
         );
-
-        let session_key: KdcEncryptionKey = self.ticket.session_key.clone().try_into()?;
 
         // TGS_REP The ciphertext is encrypted with the sub-session key
         // from the authenticator.
@@ -277,39 +293,6 @@ impl KerberosReplyTicketRenewBuilder {
             self.ticket
                 .session_key
                 .encrypt_tgs_rep_part(enc_kdc_rep_part, false)?
-        };
-
-        let authorization_data = None;
-
-        let transited = TransitedEncoding {
-            tr_type: 1,
-            // Since no transit has occured, we record an empty str.
-            contents: OctetString::new(*b"").map_err(|_| KrbError::DerEncodeOctetString)?,
-        };
-
-        // Encrypted to the key of the kdc
-        let ticket_inner = EncTicketPart {
-            flags: self.ticket.flags,
-            key: session_key,
-            crealm,
-            cname,
-            transited,
-            auth_time,
-            start_time,
-            end_time,
-            renew_till,
-            client_addresses: None,
-            authorization_data,
-        };
-
-        trace!(?ticket_inner);
-
-        let ticket_enc_part = primary_key.encrypt_tgt(ticket_inner)?;
-
-        let ticket = EncTicket {
-            tkt_vno: 5,
-            service: self.service_name,
-            enc_part: ticket_enc_part,
         };
 
         let client_name = self.ticket.client_name;
