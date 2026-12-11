@@ -240,17 +240,18 @@ impl KerberosReplyTicketRenewBuilder {
         let TicketReplyParams {
             ticket_enc_part,
             session_key,
+            server,
         } = ticket_reply_params;
 
         let ticket = EncTicket {
             tkt_vno: 5,
-            service: self.service_name.clone(),
+            service: server.clone(),
             enc_part: ticket_enc_part,
         };
 
         let session_key: KdcEncryptionKey = session_key.clone().try_into()?;
 
-        let (server_name, server_realm) = (&self.service_name).try_into()?;
+        let (server_name, server_realm) = (&server).try_into()?;
 
         let auth_time = KerberosTime::from_system_time(self.ticket.auth_time)
             .map_err(|_| KrbError::DerEncodeKerberosTime)?;

@@ -37,7 +37,7 @@ pub struct TicketReplyParams {
     pub ticket_enc_part: EncryptedData,
     pub session_key: SessionKey,
     // client: Name,
-    // server: Name,
+    pub server: Name,
     // nonce: i32,
     // flags: TicketFlags,
 }
@@ -47,6 +47,7 @@ pub fn build_tgt(
     session_key: SessionKey,
     flags: TicketFlags,
     client: Name,
+    server: Name,
     auth_time: SystemTime,
     start_time: SystemTime,
     end_time: SystemTime,
@@ -91,7 +92,8 @@ pub fn build_tgt(
     let ticket_enc_part = primary_key.encrypt_tgt(ticket_inner)?;
 
     Ok(TicketReplyParams {
-        session_key,
         ticket_enc_part,
+        session_key,
+        server,
     })
 }

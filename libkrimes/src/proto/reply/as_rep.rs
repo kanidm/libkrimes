@@ -61,6 +61,7 @@ impl AuthenticationReplyBuilder {
             session_key,
             self.flags,
             self.client.clone(),
+            self.server.clone(),
             self.time_bounds.auth_time(),
             self.time_bounds.start_time(),
             self.time_bounds.end_time(),
@@ -70,18 +71,18 @@ impl AuthenticationReplyBuilder {
         let TicketReplyParams {
             ticket_enc_part,
             session_key,
+            server,
         } = ticket_reply_params;
 
         let ticket = EncTicket {
             tkt_vno: 5,
-            service: self.server.clone(),
+            service: server.clone(),
             enc_part: ticket_enc_part,
         };
 
         let kdc_session_key: KdcEncryptionKey = session_key.try_into()?;
 
-        // let (cname, crealm) = (&self.client).try_into()?;
-        let (server_name, server_realm) = (&self.server).try_into()?;
+        let (server_name, server_realm) = (&server).try_into()?;
 
         let auth_time = KerberosTime::from_system_time(self.time_bounds.auth_time())
             .map_err(|_| KrbError::DerEncodeKerberosTime)?;
