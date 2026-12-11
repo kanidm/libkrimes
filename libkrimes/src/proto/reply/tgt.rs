@@ -40,10 +40,10 @@ pub struct TicketReplyParams {
     pub server: Name,
     pub nonce: i32,
     // flags: TicketFlags,
-    // auth_time: SystemTime,
-    // start_time: SystemTime,
-    // end_time: SystemTime,
-    // renew_till: Option<SystemTime>
+    auth_time: SystemTime,
+    start_time: SystemTime,
+    end_time: SystemTime,
+    renew_till: Option<SystemTime>
 }
 
 pub fn build_tgt(
@@ -101,5 +101,9 @@ pub fn build_tgt(
         session_key,
         server,
         nonce,
+        auth_time,
+        start_time,
+        end_time,
+        renew_until,
     })
 }

@@ -244,6 +244,10 @@ impl KerberosReplyTicketRenewBuilder {
             session_key,
             server,
             nonce,
+            auth_time,
+            start_time,
+            end_time,
+            renew_until,
         } = ticket_reply_params;
 
         let ticket = EncTicket {
@@ -256,18 +260,19 @@ impl KerberosReplyTicketRenewBuilder {
 
         let (server_name, server_realm) = (&server).try_into()?;
 
-        let auth_time = KerberosTime::from_system_time(self.ticket.auth_time)
+        let auth_time = KerberosTime::from_system_time(auth_time)
             .map_err(|_| KrbError::DerEncodeKerberosTime)?;
         let start_time = Some(
-            KerberosTime::from_system_time(self.time_bounds.start_time())
+            KerberosTime::from_system_time(start_time)
                 .map_err(|_| KrbError::DerEncodeKerberosTime)?,
         );
-        let end_time = KerberosTime::from_system_time(self.time_bounds.end_time())
+        let end_time = KerberosTime::from_system_time(end_time)
             .map_err(|_| KrbError::DerEncodeKerberosTime)?;
-        let renew_till = Some(
-            KerberosTime::from_system_time(self.time_bounds.renew_until())
-                .map_err(|_| KrbError::DerEncodeKerberosTime)?,
-        );
+
+        let renew_till = renew_until
+            .map(KerberosTime::from_system_time)
+            .transpose()
+            .map_err(|_| KrbError::DerEncodeKerberosTime)?;
 
         // TGS_REP The ciphertext is encrypted with the sub-session key
         // from the authenticator.
