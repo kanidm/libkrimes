@@ -231,6 +231,8 @@ impl KerberosReplyTicketRenewBuilder {
             self.ticket.session_key.clone(),
             self.ticket.flags,
             self.ticket.client_name.clone(),
+            self.service_name.clone(),
+            self.nonce,
             self.ticket.auth_time,
             self.time_bounds.start_time(),
             self.time_bounds.end_time(),
@@ -241,6 +243,7 @@ impl KerberosReplyTicketRenewBuilder {
             ticket_enc_part,
             session_key,
             server,
+            nonce,
         } = ticket_reply_params;
 
         let ticket = EncTicket {
@@ -278,7 +281,7 @@ impl KerberosReplyTicketRenewBuilder {
             key: session_key.clone(),
             // Not 100% clear on this field.
             last_req: Vec::with_capacity(0),
-            nonce: self.nonce,
+            nonce,
             key_expiration: None,
             flags: self.ticket.flags,
             auth_time,
