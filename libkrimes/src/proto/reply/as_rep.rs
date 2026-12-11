@@ -3,7 +3,7 @@ use crate::asn1::last_req::LastReqItem;
 use crate::proto::reply::KerberosReply;
 use crate::proto::{
     AuthenticationTimeBound, DerivedKey, EncTicket, EncryptedData, KdcEncryptionKey, KdcPrimaryKey,
-    KerberosTime, KrbError, LastRequestItem, Name, PreauthData, SessionKey, TicketFlags,
+    KerberosTime, KeyType, KrbError, LastRequestItem, Name, PreauthData, SessionKey, TicketFlags,
     TicketReplyParams,
 };
 use std::time::SystemTime;
@@ -54,7 +54,9 @@ impl AuthenticationReplyBuilder {
     ) -> Result<KerberosReply, KrbError> {
         // Build and encrypt the reply.
 
-        let session_key = SessionKey::new();
+        // Make a new session key based on the derived key type.
+        let key_type = KeyType::from(user_key);
+        let session_key = SessionKey::from(key_type);
 
         let ticket_reply_params = crate::proto::reply::tgt::build_tgt(
             primary_key,
@@ -74,6 +76,7 @@ impl AuthenticationReplyBuilder {
             session_key,
             server,
             nonce,
+            flags,
             auth_time,
             start_time,
             end_time,
@@ -114,7 +117,7 @@ impl AuthenticationReplyBuilder {
             last_req,
             nonce,
             key_expiration: None,
-            flags: self.flags,
+            flags,
             auth_time,
             start_time,
             end_time,

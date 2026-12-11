@@ -24,12 +24,16 @@ use std::time::SystemTime;
 
 /*
 struct TicketParams {
-    etype: EncryptionType,
-    // // etypes: Vec<EncryptionType>,
-    auth_time: SystemTime,
-    start_time: SystemTime,
-    end_time: SystemTime,
-    renew_till: Option<SystemTime>
+
+    pub session_key: SessionKey,
+    pub flags: TicketFlags,
+    pub client: Name,
+    pub server: Name,
+    pub nonce: i32,
+    pub auth_time: SystemTime,
+    pub start_time: SystemTime,
+    pub end_time: SystemTime,
+    pub renew_until: Option<SystemTime>,
 }
 */
 
@@ -39,11 +43,11 @@ pub struct TicketReplyParams {
     // client: Name,
     pub server: Name,
     pub nonce: i32,
-    // flags: TicketFlags,
-    auth_time: SystemTime,
-    start_time: SystemTime,
-    end_time: SystemTime,
-    renew_till: Option<SystemTime>
+    pub flags: TicketFlags,
+    pub auth_time: SystemTime,
+    pub start_time: SystemTime,
+    pub end_time: SystemTime,
+    pub renew_until: Option<SystemTime>,
 }
 
 pub fn build_tgt(
@@ -62,14 +66,14 @@ pub fn build_tgt(
 
     let (cname, crealm) = (&client).try_into()?;
 
-    let auth_time =
+    let k_auth_time =
         KerberosTime::from_system_time(auth_time).map_err(|_| KrbError::DerEncodeKerberosTime)?;
-    let start_time = Some(
+    let k_start_time = Some(
         KerberosTime::from_system_time(start_time).map_err(|_| KrbError::DerEncodeKerberosTime)?,
     );
-    let end_time =
+    let k_end_time =
         KerberosTime::from_system_time(end_time).map_err(|_| KrbError::DerEncodeKerberosTime)?;
-    let renew_till = renew_until
+    let k_renew_till = renew_until
         .map(KerberosTime::from_system_time)
         .transpose()
         .map_err(|_| KrbError::DerEncodeKerberosTime)?;
@@ -86,10 +90,10 @@ pub fn build_tgt(
         crealm,
         cname,
         transited,
-        auth_time,
-        start_time,
-        end_time,
-        renew_till,
+        auth_time: k_auth_time,
+        start_time: k_start_time,
+        end_time: k_end_time,
+        renew_till: k_renew_till,
         client_addresses: None,
         authorization_data: None,
     };
@@ -101,6 +105,7 @@ pub fn build_tgt(
         session_key,
         server,
         nonce,
+        flags,
         auth_time,
         start_time,
         end_time,
