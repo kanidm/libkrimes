@@ -9,7 +9,7 @@ use crate::proto::request::TicketGrantRequest;
 use crate::proto::time::{TicketGrantTimeBound, TicketRenewTimeBound};
 use crate::proto::{
     DerivedKey, EncTicket, EncryptedData, KdcPrimaryKey, KerberosTime, KeyType, KrbError, Name,
-    SessionKey, Ticket, TicketFlags, TicketReplyParams,
+    SessionKey, Ticket, TicketFlags, TicketParams, TicketReplyParams,
 };
 use crypto_glue::der::{Encode, asn1::OctetString};
 use tracing::trace;
@@ -227,18 +227,19 @@ impl KerberosReplyTicketRenewBuilder {
     }
 
     pub fn build(self, primary_key: &KdcPrimaryKey) -> Result<KerberosReply, KrbError> {
-        let ticket_reply_params = crate::proto::reply::tgt::build_tgt(
-            primary_key,
-            self.ticket.session_key.clone(),
-            self.ticket.flags,
-            self.ticket.client_name.clone(),
-            self.service_name.clone(),
-            self.nonce,
-            self.ticket.auth_time,
-            self.time_bounds.start_time(),
-            self.time_bounds.end_time(),
-            Some(self.time_bounds.renew_until()),
-        )?;
+        let ticket_params = TicketParams {
+            session_key: self.ticket.session_key.clone(),
+            flags: self.ticket.flags,
+            client: self.ticket.client_name.clone(),
+            server: self.service_name.clone(),
+            nonce: self.nonce,
+            auth_time: self.ticket.auth_time,
+            start_time: self.time_bounds.start_time(),
+            end_time: self.time_bounds.end_time(),
+            renew_until: Some(self.time_bounds.renew_until()),
+        };
+
+        let ticket_reply_params = crate::proto::reply::tgt::build_tgt(primary_key, ticket_params)?;
 
         let TicketReplyParams {
             ticket_enc_part,
