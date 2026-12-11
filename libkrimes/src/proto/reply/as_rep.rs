@@ -62,6 +62,7 @@ impl AuthenticationReplyBuilder {
             self.flags,
             self.client.clone(),
             self.server.clone(),
+            self.nonce,
             self.time_bounds.auth_time(),
             self.time_bounds.start_time(),
             self.time_bounds.end_time(),
@@ -72,6 +73,7 @@ impl AuthenticationReplyBuilder {
             ticket_enc_part,
             session_key,
             server,
+            nonce,
         } = ticket_reply_params;
 
         let ticket = EncTicket {
@@ -108,7 +110,7 @@ impl AuthenticationReplyBuilder {
         let enc_kdc_rep_part = EncKdcRepPart {
             key: kdc_session_key,
             last_req,
-            nonce: self.nonce,
+            nonce,
             key_expiration: None,
             flags: self.flags,
             auth_time,
