@@ -62,6 +62,11 @@ pub struct Preauth {
     pa_fx_cookie: Option<Vec<u8>>,
 }
 
+#[derive(Clone, PartialEq, Eq, Copy)]
+pub enum KeyType {
+    Aes256CtsHmacSha196,
+}
+
 #[derive(Clone, PartialEq, Eq)]
 pub enum DerivedKey {
     Aes256CtsHmacSha196 {
@@ -317,6 +322,14 @@ impl fmt::Debug for DerivedKey {
     }
 }
 
+impl From<&DerivedKey> for KeyType {
+    fn from(dk: &DerivedKey) -> Self {
+        match dk {
+            DerivedKey::Aes256CtsHmacSha196 { .. } => Self::Aes256CtsHmacSha196,
+        }
+    }
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub enum SessionKey {
     Aes256CtsHmacSha196 { k: Aes256Key },
@@ -375,12 +388,18 @@ impl TryFrom<KdcEncryptionKey> for SessionKey {
     }
 }
 
-impl SessionKey {
-    fn new() -> Self {
-        let k = aes256::new_key();
-        SessionKey::Aes256CtsHmacSha196 { k }
+impl From<KeyType> for SessionKey {
+    fn from(kt: KeyType) -> Self {
+        match kt {
+            KeyType::Aes256CtsHmacSha196 => {
+                let k = aes256::new_key();
+                SessionKey::Aes256CtsHmacSha196 { k }
+            }
+        }
     }
+}
 
+impl SessionKey {
     fn decrypt_ap_req_authenticator(
         &self,
         enc_data: EncryptedData,
