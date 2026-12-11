@@ -22,9 +22,7 @@ use crate::proto::{
 };
 use std::time::SystemTime;
 
-/*
-struct TicketParams {
-
+pub struct TicketParams {
     pub session_key: SessionKey,
     pub flags: TicketFlags,
     pub client: Name,
@@ -35,12 +33,10 @@ struct TicketParams {
     pub end_time: SystemTime,
     pub renew_until: Option<SystemTime>,
 }
-*/
 
 pub struct TicketReplyParams {
     pub ticket_enc_part: EncryptedData,
     pub session_key: SessionKey,
-    // client: Name,
     pub server: Name,
     pub nonce: i32,
     pub flags: TicketFlags,
@@ -52,16 +48,20 @@ pub struct TicketReplyParams {
 
 pub fn build_tgt(
     primary_key: &KdcPrimaryKey,
-    session_key: SessionKey,
-    flags: TicketFlags,
-    client: Name,
-    server: Name,
-    nonce: i32,
-    auth_time: SystemTime,
-    start_time: SystemTime,
-    end_time: SystemTime,
-    renew_until: Option<SystemTime>,
+    ticket_params: TicketParams,
 ) -> Result<TicketReplyParams, KrbError> {
+    let TicketParams {
+        session_key,
+        flags,
+        client,
+        server,
+        nonce,
+        auth_time,
+        start_time,
+        end_time,
+        renew_until,
+    } = ticket_params;
+
     let kdc_session_key: KdcEncryptionKey = session_key.clone().try_into()?;
 
     let (cname, crealm) = (&client).try_into()?;

@@ -30,7 +30,7 @@ pub use error_rep::{ErrorReply, KerberosReplyPreauthBuilder, PreauthErrorReply};
 pub use tgs_rep::{
     KerberosReplyTicketGrantBuilder, KerberosReplyTicketRenewBuilder, TicketGrantReply,
 };
-pub use tgt::TicketReplyParams;
+pub use tgt::{TicketParams, TicketReplyParams};
 
 #[derive(Debug)]
 pub enum KerberosReply {
