@@ -4,6 +4,7 @@ use crate::proto::reply::KerberosReply;
 use crate::proto::{
     AuthenticationTimeBound, DerivedKey, EncTicket, EncryptedData, KdcEncryptionKey, KdcPrimaryKey,
     KerberosTime, KrbError, LastRequestItem, Name, PreauthData, SessionKey, TicketFlags,
+    TicketReplyParams,
 };
 use std::time::SystemTime;
 use tracing::trace;
@@ -53,13 +54,11 @@ impl AuthenticationReplyBuilder {
     ) -> Result<KerberosReply, KrbError> {
         // Build and encrypt the reply.
 
-        // TODO NEXT - session key etype based on deried key / req etype?
-
         let session_key = SessionKey::new();
 
-        let ticket_enc_part = crate::proto::reply::tgt::build_tgt(
+        let ticket_reply_params = crate::proto::reply::tgt::build_tgt(
             primary_key,
-            session_key.clone(),
+            session_key,
             self.flags,
             self.client.clone(),
             self.time_bounds.auth_time(),
@@ -67,6 +66,11 @@ impl AuthenticationReplyBuilder {
             self.time_bounds.end_time(),
             self.time_bounds.renew_until(),
         )?;
+
+        let TicketReplyParams {
+            ticket_enc_part,
+            session_key,
+        } = ticket_reply_params;
 
         let ticket = EncTicket {
             tkt_vno: 5,

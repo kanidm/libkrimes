@@ -9,7 +9,7 @@ use crate::proto::request::TicketGrantRequest;
 use crate::proto::time::{TicketGrantTimeBound, TicketRenewTimeBound};
 use crate::proto::{
     DerivedKey, EncTicket, EncryptedData, KdcPrimaryKey, KerberosTime, KrbError, Name, SessionKey,
-    Ticket, TicketFlags,
+    Ticket, TicketFlags, TicketReplyParams,
 };
 use crypto_glue::der::{Encode, asn1::OctetString};
 use tracing::trace;
@@ -226,7 +226,7 @@ impl KerberosReplyTicketRenewBuilder {
     }
 
     pub fn build(self, primary_key: &KdcPrimaryKey) -> Result<KerberosReply, KrbError> {
-        let ticket_enc_part = crate::proto::reply::tgt::build_tgt(
+        let ticket_reply_params = crate::proto::reply::tgt::build_tgt(
             primary_key,
             self.ticket.session_key.clone(),
             self.ticket.flags,
@@ -237,13 +237,18 @@ impl KerberosReplyTicketRenewBuilder {
             Some(self.time_bounds.renew_until()),
         )?;
 
+        let TicketReplyParams {
+            ticket_enc_part,
+            session_key,
+        } = ticket_reply_params;
+
         let ticket = EncTicket {
             tkt_vno: 5,
             service: self.service_name.clone(),
             enc_part: ticket_enc_part,
         };
 
-        let session_key: KdcEncryptionKey = self.ticket.session_key.clone().try_into()?;
+        let session_key: KdcEncryptionKey = session_key.clone().try_into()?;
 
         let (server_name, server_realm) = (&self.service_name).try_into()?;
 

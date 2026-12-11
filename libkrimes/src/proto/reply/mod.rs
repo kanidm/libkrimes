@@ -23,13 +23,14 @@ use crate::asn1::{
 use crate::error::KrbError;
 use crypto_glue::der::{Decode, Encode};
 use std::time::{Duration, SystemTime};
+use tracing::{error, trace};
 
 pub use as_rep::{AuthenticationReply, AuthenticationReplyBuilder};
 pub use error_rep::{ErrorReply, KerberosReplyPreauthBuilder, PreauthErrorReply};
 pub use tgs_rep::{
     KerberosReplyTicketGrantBuilder, KerberosReplyTicketRenewBuilder, TicketGrantReply,
 };
-use tracing::{error, trace};
+pub use tgt::TicketReplyParams;
 
 #[derive(Debug)]
 pub enum KerberosReply {

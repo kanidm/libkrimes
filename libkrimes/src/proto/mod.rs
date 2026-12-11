@@ -5,7 +5,7 @@ mod time;
 
 pub use self::reply::{
     AuthenticationReply, AuthenticationReplyBuilder, KerberosReply, PreauthErrorReply,
-    TicketGrantReply,
+    TicketGrantReply, TicketReplyParams,
 };
 pub use self::request::{
     AuthenticationRequest, AuthenticationRequestBuilder, KerberosRequest, TicketGrantRequest,
